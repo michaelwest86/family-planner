@@ -6,6 +6,6 @@
 // password, which the database checks (see supabase/setup.sql).
 // NEVER put the "service_role" / "secret" key here.
 window.FP_CONFIG = {
-  url: "",  // e.g. "https://abcdefghijklm.supabase.co"
-  key: ""   // the anon / publishable key, a long string
+  url: "https://lymxfwdneyrdpebhmibu.supabase.co",
+  key: "sb_publishable_y8YXoquW0Cqo6KmsuccONQ_ceWz2ksL"
 };

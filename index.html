@@ -455,7 +455,8 @@ let pw='';try{pw=localStorage.getItem('fp-pw')||''}catch{}
 async function rpc(fn,body){
   let r;
   try{r=await fetch(CFG.url.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',
-    headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+CFG.key},
+    // Older "anon" keys (eyJ…) also go in Authorization; newer sb_publishable_ keys must not.
+    headers:{'Content-Type':'application/json',apikey:CFG.key,...(/^eyJ/.test(CFG.key)?{Authorization:'Bearer '+CFG.key}:{})},
     body:JSON.stringify({p_password:pw,...body})})}
   catch{const e=new Error('offline');e.code='net';throw e}
   if(r.ok){const t=await r.text();return t?JSON.parse(t):null}
