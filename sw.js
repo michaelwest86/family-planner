@@ -3,7 +3,7 @@
 // It always tries the internet first, so pushed updates show up on the next open.
 // Event data isn't handled here: the page keeps its own last-loaded copy.
 // Bump the version below if you ever add a new file that must work offline.
-const CACHE = 'planner-v1';
+const CACHE = 'planner-v2';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/apple-touch-icon.png'];
 
