@@ -6,7 +6,12 @@
 <title>Family planner</title>
 <meta name="theme-color" content="#ffcd3c">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planner">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -462,13 +467,21 @@ const api={
   save:(id,data)=>rpc('save_event',{p_id:id,p_data:data}).then(()=>refresh()),
   del:id=>rpc('delete_event',{p_id:id}).then(()=>refresh())
 };
-function apply(rows){
+const hm=t=>new Date(t).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'});
+function apply(rows,savedAt){
   rows=Array.isArray(rows)?rows:[];
   events=rows.map(r=>clean(String(r.id),r.data)).filter(e=>e.start);
   raw=Object.fromEntries(rows.map(r=>[String(r.id),r.data||{}]));
-  loaded=true;
-  $('sync').textContent='Up to date at '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  if(savedAt){$('sync').textContent='Showing the copy saved '+hm(savedAt)}
+  else{
+    loaded=true;
+    $('sync').textContent='Up to date at '+hm(Date.now());
+    try{localStorage.setItem('fp-cache',JSON.stringify({t:Date.now(),rows}))}catch{}
+  }
   render();
+}
+function loadSaved(){
+  try{const c=JSON.parse(localStorage.getItem('fp-cache'));if(c&&Array.isArray(c.rows))apply(c.rows,c.t||Date.now())}catch{}
 }
 let busy=null,again=false;
 async function refresh(){
@@ -479,14 +492,15 @@ async function refresh(){
       try{apply(await rpc('list_events',{}));st('')}
       catch(e){
         if(e.code==='badpw'){lock('The family password has changed. Enter the new one.');return}
-        st(events.length?"Can't reach the planner right now, so this may be out of date.":"Can't reach the planner right now. Check your connection.");
+        st(events.length?"You're offline or the planner can't be reached, so this may be out of date. Changes can't be saved until you're back online.":"Can't reach the planner right now. Check your connection.");
       }
     }while(again);
   })();
   try{await busy}finally{busy=null}
 }
 function lock(msg){
-  db=null;pw='';try{localStorage.removeItem('fp-pw')}catch{}
+  db=null;pw='';try{localStorage.removeItem('fp-pw');localStorage.removeItem('fp-cache')}catch{}
+  events=[];raw={};
   $('pw').value='';$('pwerr').textContent=msg||'';$('add').disabled=true;render();
   if(!$('lock').open)$('lock').showModal();
   $('pw').focus();
@@ -513,10 +527,12 @@ if(!CFG.url||!CFG.key){
   $('add').disabled=true;render();
 }else{
   render();
-  if(pw){unlocked();refresh()}else lock();
+  if(pw){unlocked();loadSaved();refresh()}else lock();
   setInterval(()=>{if(document.visibilityState==='visible'&&db)refresh()},30000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&db)refresh()});
+  addEventListener('online',()=>{if(db)refresh()});
 }
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
